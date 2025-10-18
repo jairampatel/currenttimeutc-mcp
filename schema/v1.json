@@ -1,0 +1,182 @@
+{
+  "version": "1.0.0",
+  "name": "CurrentTimeUTC MCP Server",
+  "description": "MCP server providing UTC time and timezone conversion services",
+  "baseUrl": "https://a.currenttimeutc.com/mcp",
+  "schemaUrl": "https://a.currenttimeutc.com/mcp/schema",
+  "documentationUrl": "https://currenttimeutc.com/mcp",
+  "capabilities": {
+    "tools": true,
+    "resources": false,
+    "prompts": false
+  },
+  "tools": [
+    {
+      "name": "get_current_utc_time",
+      "description": "Get the current UTC time with millisecond precision",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "Service provider identifier"
+          },
+          "utc_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Current UTC time in ISO 8601 format"
+          },
+          "timestamp": {
+            "type": "number",
+            "description": "Unix timestamp in seconds"
+          },
+          "timezone": {
+            "type": "string",
+            "const": "UTC",
+            "description": "Timezone identifier (always UTC)"
+          },
+          "format": {
+            "type": "string",
+            "description": "Time format used"
+          }
+        },
+        "required": ["provider", "utc_time", "timestamp", "timezone", "format"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "convert_timezone",
+      "description": "Convert time from one timezone to another",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from_tz": {
+            "type": "string",
+            "description": "Source IANA timezone identifier (e.g., 'America/New_York')"
+          },
+          "to_tz": {
+            "type": "string",
+            "description": "Target IANA timezone identifier (e.g., 'Europe/London')"
+          },
+          "time": {
+            "type": "string",
+            "description": "Time to convert in format 'YYYY-MM-DD:HH:MM:SS'"
+          }
+        },
+        "required": ["from_tz", "to_tz", "time"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "Service provider identifier"
+          },
+          "original_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Original time in source timezone"
+          },
+          "converted_time": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Converted time in target timezone"
+          },
+          "from_timezone": {
+            "type": "string",
+            "description": "Source timezone identifier"
+          },
+          "to_timezone": {
+            "type": "string",
+            "description": "Target timezone identifier"
+          },
+          "utc_offset_from": {
+            "type": "string",
+            "description": "UTC offset of source timezone (e.g., '-0500')"
+          },
+          "utc_offset_to": {
+            "type": "string",
+            "description": "UTC offset of target timezone (e.g., '+0000')"
+          }
+        },
+        "required": [
+          "provider",
+          "original_time",
+          "converted_time",
+          "from_timezone",
+          "to_timezone",
+          "utc_offset_from",
+          "utc_offset_to"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_timezones",
+      "description": "Get list of available IANA timezone identifiers",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "Service provider identifier"
+          },
+          "timezones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Array of IANA timezone identifiers"
+          },
+          "count": {
+            "type": "integer",
+            "description": "Total number of timezones available"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the timezone list"
+          }
+        },
+        "required": ["provider", "timezones", "count", "description"],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "errorSchema": {
+    "type": "object",
+    "properties": {
+      "error": {
+        "type": "string",
+        "description": "Error message"
+      },
+      "code": {
+        "type": "string",
+        "description": "Error code"
+      },
+      "details": {
+        "type": "object",
+        "description": "Additional error details"
+      }
+    },
+    "required": ["error", "code"],
+    "additionalProperties": false
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "releaseDate": "2024-10-01",
+    "maintainer": "CurrentTimeUTC Team",
+    "repository": "https://github.com/currenttimeutc/mcp-schema",
+    "tags": ["time", "utc", "timezone", "conversion", "mcp"]
+  }
+}

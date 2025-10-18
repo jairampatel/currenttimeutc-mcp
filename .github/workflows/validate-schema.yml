@@ -1,0 +1,148 @@
+name: Validate Schema
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "schema/**"
+      - ".github/workflows/validate-schema.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "schema/**"
+      - ".github/workflows/validate-schema.yml"
+
+jobs:
+  validate-schema:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: Install dependencies
+        run: |
+          npm init -y
+          npm install ajv-cli
+
+      - name: Validate JSON Schema files
+        run: |
+          echo "Validating JSON schema files..."
+
+          # Check if schema directory exists
+          if [ ! -d "schema" ]; then
+            echo "❌ Schema directory not found"
+            exit 1
+          fi
+
+          # Find all JSON files in schema directory
+          schema_files=$(find schema -name "*.json" -type f)
+
+          if [ -z "$schema_files" ]; then
+            echo "❌ No JSON schema files found in schema directory"
+            exit 1
+          fi
+
+          echo "Found schema files:"
+          echo "$schema_files"
+
+          # Validate each JSON file
+          for file in $schema_files; do
+            echo "Validating $file..."
+            
+            # Check if file is valid JSON
+            if ! jq empty "$file" 2>/dev/null; then
+              echo "❌ $file is not valid JSON"
+              exit 1
+            fi
+            
+            # Check if file has required MCP schema fields
+            if ! jq -e '.version' "$file" >/dev/null 2>&1; then
+              echo "❌ $file is missing required 'version' field"
+              exit 1
+            fi
+            
+            if ! jq -e '.name' "$file" >/dev/null 2>&1; then
+              echo "❌ $file is missing required 'name' field"
+              exit 1
+            fi
+            
+            if ! jq -e '.tools' "$file" >/dev/null 2>&1; then
+              echo "❌ $file is missing required 'tools' field"
+              exit 1
+            fi
+            
+            echo "✅ $file is valid"
+          done
+
+          echo "✅ All schema files are valid"
+
+      - name: Validate schema structure
+        run: |
+          echo "Validating MCP schema structure..."
+
+          # Check schema/v1.json specifically
+          if [ -f "schema/v1.json" ]; then
+            echo "Validating schema/v1.json structure..."
+            
+            # Check version format
+            version=$(jq -r '.version' schema/v1.json)
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "❌ Invalid version format: $version (expected semantic version)"
+              exit 1
+            fi
+            
+            # Check tools array
+            tools_count=$(jq '.tools | length' schema/v1.json)
+            if [ "$tools_count" -eq 0 ]; then
+              echo "❌ No tools defined in schema"
+              exit 1
+            fi
+            
+            echo "✅ Schema structure is valid"
+            echo "   Version: $version"
+            echo "   Tools: $tools_count"
+          else
+            echo "❌ schema/v1.json not found"
+            exit 1
+          fi
+
+      - name: Check for common issues
+        run: |
+          echo "Checking for common schema issues..."
+
+          # Check for duplicate tool names
+          if [ -f "schema/v1.json" ]; then
+            tool_names=$(jq -r '.tools[].name' schema/v1.json)
+            unique_tool_names=$(echo "$tool_names" | sort | uniq)
+            tool_count=$(echo "$tool_names" | wc -l)
+            unique_count=$(echo "$unique_tool_names" | wc -l)
+            
+            if [ "$tool_count" -ne "$unique_count" ]; then
+              echo "❌ Duplicate tool names found"
+              echo "Tool names: $tool_names"
+              exit 1
+            fi
+            
+            echo "✅ No duplicate tool names found"
+          fi
+
+      - name: Summary
+        run: |
+          echo "🎉 Schema validation completed successfully!"
+          echo ""
+          echo "Summary:"
+          echo "- All JSON files are valid"
+          echo "- Required MCP fields are present"
+          echo "- Schema structure is correct"
+          echo "- No duplicate tool names"
+          echo ""
+          echo "Schema files validated:"
+          find schema -name "*.json" -type f | while read file; do
+            echo "  ✅ $file"
+          done
